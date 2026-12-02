@@ -99,6 +99,7 @@ OUTLOOK_HOURLY_FIELDS = list(dict.fromkeys(
 ))
 OUTLOOK_BATCH_SIZE = 25
 OUTLOOK_RETRY_ATTEMPTS = 5
+OPENMETEO_REQUEST_TIMEOUT_SECONDS = 60
 OUTLOOK_CALLS_PER_MINUTE = 450.0
 OUTLOOK_HOURLY_CALL_BUDGET = 4500.0
 OUTLOOK_FETCH_WINDOW_SECONDS = max(
@@ -315,7 +316,10 @@ def _fetch_openmeteo_batch(
     for attempt in range(OUTLOOK_RETRY_ATTEMPTS):
         try:
             request = Request(url, headers={"Accept": "application/json"})
-            with urlopen(request, timeout=25) as response:
+            with urlopen(
+                request,
+                timeout=OPENMETEO_REQUEST_TIMEOUT_SECONDS,
+            ) as response:
                 payload = json.loads(response.read().decode("utf-8"))
         except HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")
