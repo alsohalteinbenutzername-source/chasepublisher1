@@ -186,6 +186,15 @@ def _request(
                 return contents
         except HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")
+            
+            if (
+                error.code == 429
+                and "hourly api request limit exceeded" in detail.lower()
+            ):
+                raise PublisherError(
+                    "Open-Meteo's hourly API quota is exhausted; "
+                    "wait until the next hourly quota window before retrying."
+                ) from error
             retryable = error.code in {408, 425, 429} or error.code >= 500
             if not retryable or attempt == 3:
                 raise PublisherError(
@@ -416,10 +425,10 @@ def _fetch_and_store_daily_outlook_grid(
         raise PublisherError(
             "A single daily outlook batch exceeds StormChase's per-minute Open-Meteo budget."
         )
-    if total_weight > 8500.0:
-        raise PublisherError(
-            "The daily outlook grid exceeds StormChase's conservative hourly Open-Meteo budget."
-        )
+    if total_weight > OUTLOOK_HOURLY_CALL_BUDGET:
+         raise PublisherError(
+             "The daily outlook grid exceeds StormChase's conservative hourly Open-Meteo budget."
+         )
 
     last_batch_started_at: float | None = None
     stored_count = len(completed_indices)
