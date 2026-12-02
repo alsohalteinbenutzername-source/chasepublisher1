@@ -75,10 +75,24 @@ _BASE_OUTLOOK_HOURLY_FIELDS = (
     "wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa,"
     "wind_speed_500hPa,wind_direction_500hPa"
 ).split(",")
+_OUTLOOK_PROFILE_PRESSURES = {
+    100, 150, 200, 250, 300, 400, 500,
+    600, 700, 850, 925, 1000,
+}
+
+def _is_selected_outlook_profile_field(field: str) -> bool:
+    if not field.startswith(("temperature_", "relative_humidity_", "geopotential_height_")):
+        return False
+    pressure_text = field.rsplit("_", 1)[-1].removesuffix("hPa")
+    try:
+        return int(pressure_text) in _OUTLOOK_PROFILE_PRESSURES
+    except ValueError:
+        return False
+
 _OUTLOOK_PROFILE_FIELDS = tuple(
     field
     for field in PRESSURE_LEVEL_HOURLY_FIELDS
-    if field.startswith(("temperature_", "relative_humidity_", "geopotential_height_"))
+    if _is_selected_outlook_profile_field(field)
 )
 OUTLOOK_HOURLY_FIELDS = list(dict.fromkeys(
     (*_BASE_OUTLOOK_HOURLY_FIELDS, *_OUTLOOK_PROFILE_FIELDS)
@@ -86,6 +100,7 @@ OUTLOOK_HOURLY_FIELDS = list(dict.fromkeys(
 OUTLOOK_BATCH_SIZE = 25
 OUTLOOK_RETRY_ATTEMPTS = 5
 OUTLOOK_CALLS_PER_MINUTE = 450.0
+OUTLOOK_HOURLY_CALL_BUDGET = 4500.0
 OUTLOOK_FETCH_WINDOW_SECONDS = max(
     90.0,
     math.ceil(
